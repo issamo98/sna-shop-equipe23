@@ -1,0 +1,40 @@
+Run on 2026-12-05 01:42:32 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test A: app server failure ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Prepare a customer with 1 item in the cart (for the order during the failure)
+   cart: HTTP 200
+
+Step 3: Start the traffic: 1 request every 0.2 s for 35 s, through nginx :8090
+
+Step 4: At 5 s: docker stop sna_app1
+   app1 stopped.
+
+Step 5: At 11 s: place an order while app1 is down
+   POST /api/orders -> HTTP 201, order #6; HAProxy says app1 is UP 1/2
+
+Step 6: At 20 s: docker start sna_app1
+   app1 started.
+
+Step 7: Wait for the traffic to finish (35 s in total)
+
+Step 8: Results
+   Requests: 116, failed (not 200): 0, slowest answer: 1236 ms
+   Timeline, per 5 seconds (app1 / app2 / failed):
+      0- 5 s: app1=9   app2=9   failed=0
+      5-10 s: app1=0   app2=7   failed=0
+     10-15 s: app1=0   app2=12  failed=0
+     15-20 s: app1=0   app2=20  failed=0
+     20-25 s: app1=0   app2=19  failed=0
+     25-30 s: app1=9   app2=11  failed=0
+     30-35 s: app1=10  app2=10  failed=0
+   Who answered: before = app1 app2 | app1 down = app2 | after = app1 app2 
+   PASS: no request failed (116 requests)
+   PASS: before the failure both servers answered
+   PASS: while app1 was down only app2 answered
+   PASS: after the restart both servers answer again
+   PASS: order placed while app1 was down (201, order #6)
+
+SUMMARY: PASS - 0 failed of 116 requests (slowest 1236 ms); order during failure HTTP 201

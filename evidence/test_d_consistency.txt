@@ -1,0 +1,90 @@
+Run on 2026-12-05 01:45:21 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test D: consistency and durability after failover ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Create 4 customers
+   testd-u1..u4-1796431521 registered and logged in
+
+Step 3: Place the orders (through nginx, so app1 and app2 take turns)
+   u1: 2 x product 1 -> HTTP 201, order #6 (expected 201)
+   u2: 1 x product 2 + 2 x product 3 -> HTTP 201, order #7 (expected 201)
+   u3: 1 x product 5 -> HTTP 201, order #8 (expected 201)
+   u4: 3 x product 6 -> HTTP 201, order #9 (expected 201)
+   u1: 1 x product 7 -> HTTP 201, order #10 (expected 201)
+   u1: the SAME order_key again (retry) -> HTTP 200, order #10 (expected 200)
+   -> the retry returned the same order #10, no second order
+   u2: 11 x product 4 (leaves exactly 1 unit) -> HTTP 201, order #11 (expected 201)
+   race for the last unit of product 4: u3 -> HTTP 201, u4 -> HTTP 409
+   -> exactly one got it (201), the other was refused (409)
+   u1: 2 x product 8 -> HTTP 201, order #13 (expected 201)
+   u3: 1 x product 2 -> HTTP 201, order #14 (expected 201)
+   u4: 1 x product 3 -> HTTP 201, order #15 (expected 201)
+   orders of this test on db1: 10 (expected 10), stock of product 4: 0
+
+Step 4: Snapshot on db1 (the primary): all orders, order lines and stock
+   db1: 10 orders, 11 order lines, 8 products
+
+Step 5: docker stop sna_db1, then ./scripts/promote_db2.sh
+   | === Promote db2 to primary ===
+   | 0. Checking that db1 is really down ...
+   |    OK: sna_db1 is exited.
+   | 1. HAProxy: putting db1 in maintenance (MAINT), so it never gets traffic again ...
+   |    Done: db1 is now MAINT on HAProxy.
+   | 2. db2: finishing the changes it already received from db1 ...
+   |    Done: everything downloaded is applied (binlog position mysql-bin.000002:35761).
+   | 3. db2: stopping replication and forgetting db1 ...
+   |    Done: db2 no longer replicates from db1.
+   | 4. db2: switching off read-only, so it accepts orders ...
+   |    Done: db2 read_only = 0.
+   | 
+   | === db2 is now the PRIMARY. HAProxy: db1=MAINT, db2=UP. ===
+   | WARNING: do NOT restart sna_db2. Its start command in docker-compose.yml says
+   |          --read-only=1, so after a restart it would be read-only again
+   |          (then simply run this script again).
+   | WARNING: do NOT use db1 again. It has old data. To go back to db1 as primary,
+   |          rebuild everything: ./scripts/reset_all.sh
+   promotion done
+
+Step 6: Compare db2 (the new primary) with the db1 snapshot
+   orders: identical (10 rows)
+   items: identical (11 rows)
+   stock: identical (8 rows)
+   PASS: db2 has exactly the same orders, order lines and stock as db1 had: nothing lost
+   Note: nothing was lost here because db1 was stopped cleanly and db2 is only ~0.3 s
+   behind. If db1 CRASHED within those ~0.3 s after an order, that order could be
+   missing on db2: asynchronous replication, our known limit.
+
+Step 7: ./scripts/check_consistency.sh (on db2)
+   | Checking the primary: sna_db2
+   | PASS [a] app (app1) and sna_db2 agree: 10 orders, 11 order lines, stock (id=stock) 1=33 2=18 3=37 4=0 5=17 6=22 7=44 8=48 
+   | PASS [b] for all 8 seed products: seed stock - units sold = stock now (26 units sold in total)
+   | PASS [c] no product has negative stock (lowest stock: 0)
+   | PASS [d] no duplicate order_key (10 orders, 10 different keys)
+   | PASS [e] every order total = SUM(quantity x unit_price) of its lines
+   | PASS [f] no order without items
+   | 
+   | Consistency check: all tests PASSED.
+   PASS: consistency check on db2 after the failover
+
+Step 8: 2 more orders on db2 (clicking again with the same key if the shop says 'try again')
+   u1: 1 x product 1 (try 1) -> HTTP 201, order #16 (expected 201)
+   u2: 2 x product 5 (try 1) -> HTTP 201, order #17 (expected 201)
+   orders of this test on db2: 12 (expected 12)
+
+Step 9: ./scripts/check_consistency.sh again (on db2, with the new orders)
+   | Checking the primary: sna_db2
+   | PASS [a] app (app2) and sna_db2 agree: 12 orders, 13 order lines, stock (id=stock) 1=32 2=18 3=37 4=0 5=15 6=22 7=44 8=48 
+   | PASS [b] for all 8 seed products: seed stock - units sold = stock now (29 units sold in total)
+   | PASS [c] no product has negative stock (lowest stock: 0)
+   | PASS [d] no duplicate order_key (12 orders, 12 different keys)
+   | PASS [e] every order total = SUM(quantity x unit_price) of its lines
+   | PASS [f] no order without items
+   | 
+   | Consistency check: all tests PASSED.
+   PASS: consistency check on db2 after 2 more orders
+
+NOTE: db2 is now the primary. Back to normal: ./scripts/reset_all.sh
+
+SUMMARY: PASS - 10 orders + 11 lines compared db1 -> db2: identical=yes; consistency PASS / PASS; 12 test orders on db2 at the end

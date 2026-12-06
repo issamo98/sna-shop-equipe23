@@ -1,0 +1,8 @@
+PASS [a] stats page: app1=UP app2=UP db1=UP db2=UP; DB checks are real logins (db1=L7OK, db2=L7OK)
+PASS [b] 10 requests, all 200, roundrobin: app1 app2 app1 app2 app1 app2 app1 app2 app1 app2
+PASS [c] POST /api/register via HAProxy = 201, user is on db1; apps use DB_HOST=haproxy; DB connections db1 237 -> 239, db2 0 -> 0 (backup unused)
+PASS [d] app1 stopped -> stats shows app1 DOWN after 7 s; 10 requests all 200, all served by app2
+PASS [e] app1 started -> stats shows app1 UP after 6 s; roundrobin again: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [f] Aborted_connects unchanged during 18 s of checks every 2 s (db1: 0 -> 0, db2: 3 -> 3)
+
+Phase 3 check: all tests PASSED.

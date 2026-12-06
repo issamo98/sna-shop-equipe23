@@ -1,0 +1,6 @@
+$ ./scripts/promote_db2.sh      # db1 is running and healthy
+=== Promote db2 to primary ===
+0. Checking that db1 is really down ...
+ERROR: db1 is still running and healthy. Promotion is only for when db1 has failed.
+       (To try it on purpose, first run: docker stop sna_db1)
+(exit 1)

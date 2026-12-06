@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log in · SNA Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a class="brand" href="index.html">SNA Shop</a>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="cart.html">Cart</a>
+            <a href="orders.html">My orders</a>
+            <a href="admin.html">Admin</a>
+        </nav>
+        <span id="user-area"></span>
+    </header>
+
+    <!-- Messages: green = done, yellow = try again (failover), red = error -->
+    <div id="banner" class="banner" hidden></div>
+
+    <main>
+        <h1>Welcome</h1>
+        <div class="forms">
+            <form id="login-form" class="card">
+                <h2>Log in</h2>
+                <label>User name <input name="username" required maxlength="100" autocomplete="username"></label>
+                <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
+                <button type="submit">Log in</button>
+            </form>
+            <form id="register-form" class="card">
+                <h2>New here? Create an account</h2>
+                <label>User name <input name="username" required maxlength="100" autocomplete="username"></label>
+                <label>Password <input name="password" type="password" required autocomplete="new-password"></label>
+                <button type="submit">Create account</button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Filled by common.js from the X-Served-By header of the last answer -->
+    <footer>Served by <strong id="served-by">-</strong></footer>
+
+    <script src="common.js"></script>
+    <script src="login.js"></script>
+</body>
+</html>

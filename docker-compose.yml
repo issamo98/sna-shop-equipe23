@@ -1,0 +1,168 @@
+name: snashop
+
+services:
+  # db1 = PRIMARY database. All writes go here.
+  db1:
+    image: mariadb:10.11
+    container_name: sna_db1
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    # Replication settings (explained line by line in db/README.md):
+    # unique server-id, binary log on, ROW format = copy exact row changes.
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --bind-address=0.0.0.0
+    ports:
+      # Only reachable from inside the VM (127.0.0.1). The DB must never be
+      # exposed to the outside network; VirtualBox does not forward it either.
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - sna_db1_data:/var/lib/mysql
+    networks:
+      - sna_net
+    # Healthy = server accepts connections AND InnoDB is ready.
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # db2 = REPLICA. Copies db1 and stays read-only until promoted.
+  db2:
+    image: mariadb:10.11
+    container_name: sna_db2
+    environment:
+      MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD}
+    # relay-log = where db2 stores events downloaded from db1 before applying them.
+    # read-only = normal users (shop_app) cannot write here; only replication can.
+    command:
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --relay-log=relay-bin
+      - --read-only=1
+      - --bind-address=0.0.0.0
+    ports:
+      # Same rule as db1: local access only, for debugging.
+      - "127.0.0.1:3308:3306"
+    volumes:
+      - sna_db2_data:/var/lib/mysql
+    networks:
+      - sna_net
+    # Start db2 only after db1 is ready, so it can connect to it.
+    depends_on:
+      db1:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  # app1 and app2: the SAME image, only SERVER_NAME and the port differ.
+  # They keep nothing in memory (token + cart in DB), so either can answer.
+  app1:
+    build: ./app
+    image: snashop-app
+    container_name: sna_app1
+    # Only the variables the app needs. (No "env_file: .env": that would also
+    # hand the app the MariaDB root password, which it must never have.)
+    environment:
+      # The app never talks to db1/db2 directly: it goes through HAProxy's
+      # DB listener, which picks db1 (or db2 if db1 is down).
+      DB_HOST: ${DB_HOST:-haproxy}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: shop
+      DB_USER: shop_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      SERVER_NAME: app1
+    # Not limited to 127.0.0.1 (unlike the DBs): VirtualBox forwards 8001/8002
+    # so the apps can be tested directly from Windows.
+    ports:
+      - "8001:8000"
+    networks:
+      - sna_net
+    # Depend on HAProxy, NOT on db1: in Test B db1 is stopped on purpose, and
+    # "depends_on: db1" would make "docker compose up app1" start db1 again.
+    depends_on:
+      - haproxy
+
+  app2:
+    build: ./app
+    image: snashop-app
+    container_name: sna_app2
+    # Only the variables the app needs. (No "env_file: .env": that would also
+    # hand the app the MariaDB root password, which it must never have.)
+    environment:
+      DB_HOST: ${DB_HOST:-haproxy}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: shop
+      DB_USER: shop_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      SECRET_KEY: ${SECRET_KEY}
+      SERVER_NAME: app2
+    ports:
+      - "8002:8000"
+    networks:
+      - sna_net
+    depends_on:
+      - haproxy
+
+  # HAProxy: load balancer for the apps AND switch for the databases.
+  # Config: lb/haproxy.cfg (explained in lb/README.md).
+  # No depends_on on purpose: HAProxy must start even if db1 or an app is down
+  # (it then simply marks that server DOWN).
+  haproxy:
+    image: haproxy:3.2            # 3.2 = long-term-support (LTS) version
+    container_name: sna_haproxy
+    environment:
+      # Login for the stats page (used in lb/haproxy.cfg as ${STATS_USER} ...).
+      STATS_USER: ${STATS_USER}
+      STATS_PASSWORD: ${STATS_PASSWORD}
+    volumes:
+      # ro = read-only inside the container.
+      # z  = SELinux: relabel the file so a container is allowed to read it.
+      - ./lb/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,z
+    ports:
+      # Web listener: VM-only, for the check scripts. In Phase 4 nginx reaches
+      # it inside sna_net; the public entry will be nginx on 8090.
+      - "127.0.0.1:8080:8080"
+      # Stats page: forwarded by VirtualBox, so it opens from Windows.
+      - "8404:8404"
+      # The DB listener (3306) is NOT published: only the apps use it.
+    networks:
+      - sna_net
+
+  # nginx: the ONLY entry for customers (http://localhost:8090 from Windows).
+  # Serves the pages from frontend/html and passes /api/ and /health on to
+  # HAProxy. Config: frontend/nginx.conf.
+  frontend:
+    image: nginx:1.30             # 1.30 = nginx's current "stable" branch
+    container_name: sna_frontend
+    volumes:
+      # ro = read-only inside the container; z = SELinux label so the
+      # container is allowed to read these files from our repo.
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - ./frontend/html:/usr/share/nginx/html:ro,z
+    ports:
+      - "8090:80"                 # forwarded by VirtualBox to Windows
+    networks:
+      - sna_net
+    depends_on:
+      - haproxy
+
+volumes:
+  sna_db1_data:
+    name: sna_db1_data
+  sna_db2_data:
+    name: sna_db2_data
+
+networks:
+  sna_net:
+    name: sna_net
+    driver: bridge

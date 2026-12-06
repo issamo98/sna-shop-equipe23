@@ -1,0 +1,25 @@
+Platform info, 2026-12-05 01:13:50 CET
+
+$ cat /etc/redhat-release
+Red Hat Enterprise Linux release 10.3 (Coughlan)
+
+$ uname -r
+6.12.0-264.22.1.el10_3.x86_64
+
+$ getenforce
+Enforcing
+
+$ docker --version
+Docker version 29.10.1, build c48360f
+
+$ docker compose version
+Docker Compose version v5.8.1
+
+$ docker ps --format {{.Names}} {{.Image}} {{.Ports}}
+sna_frontend nginx:1.30 0.0.0.0:8090->80/tcp, [::]:8090->80/tcp
+sna_app1 snashop-app 0.0.0.0:8001->8000/tcp, [::]:8001->8000/tcp
+sna_app2 snashop-app 0.0.0.0:8002->8000/tcp, [::]:8002->8000/tcp
+sna_haproxy haproxy:3.2 127.0.0.1:8080->8080/tcp, 0.0.0.0:8404->8404/tcp, [::]:8404->8404/tcp
+sna_db2 mariadb:10.11 127.0.0.1:3308->3306/tcp
+sna_db1 mariadb:10.11 127.0.0.1:3307->3306/tcp
+

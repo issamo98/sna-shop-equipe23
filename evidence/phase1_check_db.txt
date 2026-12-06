@@ -1,0 +1,10 @@
+PASS [a] both containers healthy (sna_db1=healthy, sna_db2=healthy)
+PASS [b] replication OK on sna_db2 (IO=Yes, SQL=Yes, Seconds_Behind_Master=0)
+PASS [c] same product count on db1 (8) and db2 (8)
+PASS [d] write as shop_app on db2 rejected: ERROR 1290 (HY000) at line 1: The MariaDB server is running with the --read-only option so it cannot execute this statement
+PASS [e] UPDATE stock = -1 rejected by CHECK: ERROR 4025 (23000) at line 1: CONSTRAINT `chk_products_stock_non_negative` failed for `shop`.`products`
+PASS [f] first order accepted, second with same order_key rejected: ERROR 1062 (23000) at line 1: Duplicate entry '__check_db_dup_key__' for key 'order_key'
+PASS [g] row written on db1 visible on db2 after 242 ms (limit 5000 ms)
+Cleanup: 0 test rows left on db2.
+
+Phase 1 check: all tests PASSED.

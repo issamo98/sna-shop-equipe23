@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin · SNA Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a class="brand" href="index.html">SNA Shop</a>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="cart.html">Cart</a>
+            <a href="orders.html">My orders</a>
+            <a href="admin.html" class="active">Admin</a>
+        </nav>
+        <span id="user-area"></span>
+    </header>
+
+    <!-- Messages: green = done, yellow = try again (failover), red = error -->
+    <div id="banner" class="banner" hidden></div>
+
+    <main>
+        <h1>Admin report</h1>
+        <p>This report was answered by <strong id="report-server">-</strong>.
+           <button id="refresh" class="secondary">Refresh</button></p>
+
+        <h2>Remaining stock</h2>
+        <table>
+            <thead>
+                <tr><th>#</th><th>Product</th><th class="number">Price</th><th class="number">Stock</th></tr>
+            </thead>
+            <tbody id="stock"></tbody>
+        </table>
+
+        <h2>All orders (<span id="order-count">0</span>)</h2>
+        <table>
+            <thead>
+                <tr><th>Order</th><th>User</th><th>Date</th><th>Items</th><th class="number">Total</th><th>Order key</th></tr>
+            </thead>
+            <tbody id="all-orders"></tbody>
+        </table>
+    </main>
+
+    <!-- Filled by common.js from the X-Served-By header of the last answer -->
+    <footer>Served by <strong id="served-by">-</strong></footer>
+
+    <script src="common.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>

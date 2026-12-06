@@ -1,0 +1,881 @@
+Run all tests: 2026-12-05 01:40:50 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+
+################ ./scripts/reset_all.sh ################
+=== 1. Removing all snashop containers, the network and the DB volumes ===
+ Container sna_app2 Stopping 
+ Container sna_frontend Stopping 
+ Container sna_db2 Stopping 
+ Container sna_app1 Stopping 
+ Container sna_frontend Stopped 
+ Container sna_frontend Removing 
+ Container sna_frontend Removed 
+ Container sna_db2 Stopped 
+ Container sna_db2 Removing 
+ Container sna_db2 Removed 
+ Container sna_db1 Stopping 
+ Container sna_app1 Stopped 
+ Container sna_app1 Removing 
+ Container sna_app1 Removed 
+ Container sna_app2 Stopped 
+ Container sna_app2 Removing 
+ Container sna_app2 Removed 
+ Container sna_haproxy Stopping 
+ Container sna_db1 Stopped 
+ Container sna_db1 Removing 
+ Container sna_db1 Removed 
+ Container sna_haproxy Stopped 
+ Container sna_haproxy Removing 
+ Container sna_haproxy Removed 
+ Volume sna_db2_data Removing 
+ Volume sna_db1_data Removing 
+ Network sna_net Removing 
+ Volume sna_db1_data Removed 
+ Volume sna_db2_data Removed 
+ Network sna_net Removed 
+
+=== 2. Databases (setup_db.sh) ===
+==> 1. Starting sna_db1 and sna_db2 ...
+ Network sna_net Creating 
+ Volume sna_db2_data Creating 
+ Volume sna_db1_data Creating 
+ Volume sna_db1_data Created 
+ Volume sna_db2_data Created 
+ Network sna_net Created 
+ Container sna_db1 Creating 
+ Container sna_db1 Created 
+ Container sna_db2 Creating 
+ Container sna_db2 Created 
+ Container sna_db1 Starting 
+ Container sna_db1 Started 
+ Container sna_db1 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Starting 
+ Container sna_db2 Started 
+ Container sna_db2 Waiting 
+ Container sna_db1 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Healthy 
+    sna_db1=healthy  sna_db2=healthy
+==> 2. Creating replication user 'repl' on sna_db1 ...
+==> 3. Configuring GTID replication on sna_db2 (master = db1) ...
+    Replication started (IO=Yes, SQL=Yes).
+==> 4. Applying db/schema.sql on sna_db1 ...
+==> 5. Applying db/seed.sql on sna_db1 ...
+==> 6. Waiting for sna_db2 to catch up ...
+    db1 and db2 both have 8 products, lag 0 s.
+==> Phase 1 setup complete. Now run: ./scripts/check_db.sh
+
+=== 3. Building and starting app1, app2, HAProxy and nginx ===
+ Image snashop-app Building 
+ Image snashop-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 895B done
+#1 DONE 0.0s
+
+#2 [app1 internal] load build definition from Dockerfile
+#2 DONE 0.0s
+
+#2 [app1 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 566B done
+#2 DONE 0.0s
+
+#3 [app2 internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.5s
+
+#4 [app2 internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [app1 internal] load build context
+#5 transferring context: 1.67kB 0.0s done
+#5 DONE 0.0s
+
+#6 [app1 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#6 DONE 0.1s
+
+#7 [app2 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends libmariadb-dev pkg-config gcc     && rm -rf /var/lib/apt/lists/*
+#7 CACHED
+
+#8 [app2 3/6] WORKDIR /app
+#8 CACHED
+
+#9 [app2 4/6] COPY requirements.txt .
+#9 CACHED
+
+#10 [app2 5/6] RUN pip install --no-cache-dir -r requirements.txt
+#10 CACHED
+
+#11 [app2 6/6] COPY . .
+#11 CACHED
+
+#12 [app1] exporting to image
+#12 exporting layers
+#12 exporting layers 0.0s done
+#12 exporting manifest sha256:99be57d035961a18e093f5a3394a791090b4f1dfc657a818c711ec4b389785ff 0.0s done
+#12 exporting config sha256:a5283ffd1a807f19d63472bd402d20922c29a55e768194f91b76e9addfe19643 0.0s done
+#12 exporting attestation manifest sha256:651203a76c7a62de652f6f1a0b92ef034d2ac7a4160b78f907af41b4f1f9e98a
+#12 ...
+
+#13 [app2] exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:0493beed8f782efe078757b8f6e87674a7bcde102e74eaa03c000d051b5e57e6 done
+#13 exporting config sha256:bd8e45f3e6c2381cfee89a935579c645b185db15da5c8fb62edd6964b2a506b1 0.0s done
+#13 exporting attestation manifest sha256:12bdc2b9802631f7c94f28e69e6c1b9e365db2d2a3381cd836d83fb5a5b3eed1 0.1s done
+#13 exporting manifest list sha256:f934e240a1351d688314343f31206cf924ae21f2db86c538c8eed14960167675 0.0s done
+#13 naming to docker.io/library/snashop-app:latest 0.0s done
+#13 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#13 DONE 0.2s
+
+#12 [app1] exporting to image
+#12 exporting attestation manifest sha256:651203a76c7a62de652f6f1a0b92ef034d2ac7a4160b78f907af41b4f1f9e98a 0.0s done
+#12 exporting manifest list sha256:2a69382c9619467046b70771bd6e2648ef0f4cde694a13d7046a7ef482269484 0.0s done
+#12 naming to docker.io/library/snashop-app:latest done
+#12 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#12 DONE 0.3s
+
+#14 [app2] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [app1] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image snashop-app Built 
+ Image snashop-app Built 
+ Container sna_db1 Running 
+ Container sna_db2 Running 
+ Container sna_haproxy Creating 
+ Container sna_haproxy Created 
+ Container sna_frontend Creating 
+ Container sna_app2 Creating 
+ Container sna_app1 Creating 
+ Container sna_app2 Created 
+ Container sna_app1 Created 
+ Container sna_frontend Created 
+ Container sna_db1 Waiting 
+ Container sna_haproxy Starting 
+ Container sna_db1 Healthy 
+ Container sna_haproxy Started 
+ Container sna_frontend Starting 
+ Container sna_app2 Starting 
+ Container sna_app1 Starting 
+ Container sna_frontend Started 
+ Container sna_app2 Started 
+ Container sna_app1 Started 
+Shop health through nginx: {"status":"ok","server":"app1"}
+
+=== 4. Running every check ===
+
+--- ./scripts/check_db.sh
+PASS [a] both containers healthy (sna_db1=healthy, sna_db2=healthy)
+PASS [b] replication OK on sna_db2 (IO=Yes, SQL=Yes, Seconds_Behind_Master=0)
+PASS [c] same product count on db1 (8) and db2 (8)
+PASS [d] write as shop_app on db2 rejected: ERROR 1290 (HY000) at line 1: The MariaDB server is running with the --read-only option so it cannot execute this statement
+PASS [e] UPDATE stock = -1 rejected by CHECK: ERROR 4025 (23000) at line 1: CONSTRAINT `chk_products_stock_non_negative` failed for `shop`.`products`
+PASS [f] first order accepted, second with same order_key rejected: ERROR 1062 (23000) at line 1: Duplicate entry '__check_db_dup_key__' for key 'order_key'
+PASS [g] row written on db1 visible on db2 after 245 ms (limit 5000 ms)
+Cleanup: 0 test rows left on db2.
+
+Phase 1 check: all tests PASSED.
+
+--- ./scripts/check_app.sh
+PASS [a] /health is 200 on app1 (X-Served-By=app1) and app2 (X-Served-By=app2)
+PASS [b] registered + logged in on app1, the token works on app2 (GET /api/cart = 200)
+PASS [c] ordered 2 on app2 (201), stock 10 -> 8
+PASS [d] app1 created order 4 (201), app2 returned the same order 4 (200); 1 row in DB, stock 8 -> 7
+PASS [e] order of 12 with stock 7 rejected (409: Insufficient stock for 'checkapp-product': requested 12, available 7), stock still 7
+PASS [f] 2 parallel buyers of the last unit: app1=409, app2=201 (one 201, one 409), stock now 0
+PASS [g] the new order was on db2 after 244 ms (limit 5000 ms)
+
+Phase 2 check: all tests PASSED.
+
+--- ./scripts/check_lb.sh
+PASS [a] stats page: app1=UP app2=UP db1=UP db2=UP; DB checks are real logins (db1=L7OK, db2=L7OK)
+PASS [b] 10 requests, all 200, roundrobin: app1 app2 app1 app2 app1 app2 app1 app2 app1 app2
+PASS [c] POST /api/register via HAProxy = 201, user is on db1; apps use DB_HOST=haproxy; DB connections db1 52 -> 53, db2 0 -> 0 (backup unused)
+PASS [d] app1 stopped -> stats shows app1 DOWN after 7 s; 10 requests all 200, all served by app2
+PASS [e] app1 started -> stats shows app1 UP after 5 s; roundrobin again: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [f] Aborted_connects unchanged during 17 s of checks every 2 s (db1: 0 -> 0, db2: 0 -> 0)
+
+Phase 3 check: all tests PASSED.
+
+--- ./scripts/check_frontend.sh
+PASS [a] all pages and files answer 200 on :8090, home page <title>Catalogue · SNA Shop</title>
+PASS [b] 10 x GET /api/products via nginx: 200 + JSON list of 8 products; X-Served-By: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [c] GET /health via nginx = 200 {"status":"ok","server":"app2"}
+PASS [d] HAProxy restarted with a new IP (172.18.0.4 -> 172.18.0.8); shop via nginx answers 200 again after 12 s
+
+Phase 4 check: all tests PASSED.
+
+--- ./scripts/check_consistency.sh
+Checking the primary: sna_db1
+PASS [a] app (app2) and sna_db1 agree: 0 orders, 0 order lines, stock (id=stock) 1=35 2=20 3=40 4=12 5=18 6=25 7=45 8=50 
+PASS [b] for all 8 seed products: seed stock - units sold = stock now (0 units sold in total)
+PASS [c] no product has negative stock (lowest stock: 12)
+PASS [d] no duplicate order_key (0 orders, 0 different keys)
+PASS [e] every order total = SUM(quantity x unit_price) of its lines
+PASS [f] no order without items
+
+Consistency check: all tests PASSED.
+
+=== Reset done: everything rebuilt from zero and all checks PASSED. ===
+
+################ Test A: ./tests/test_a_app_failure.sh ################
+Run on 2026-12-05 01:42:32 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test A: app server failure ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Prepare a customer with 1 item in the cart (for the order during the failure)
+   cart: HTTP 200
+
+Step 3: Start the traffic: 1 request every 0.2 s for 35 s, through nginx :8090
+
+Step 4: At 5 s: docker stop sna_app1
+   app1 stopped.
+
+Step 5: At 11 s: place an order while app1 is down
+   POST /api/orders -> HTTP 201, order #6; HAProxy says app1 is UP 1/2
+
+Step 6: At 20 s: docker start sna_app1
+   app1 started.
+
+Step 7: Wait for the traffic to finish (35 s in total)
+
+Step 8: Results
+   Requests: 116, failed (not 200): 0, slowest answer: 1236 ms
+   Timeline, per 5 seconds (app1 / app2 / failed):
+      0- 5 s: app1=9   app2=9   failed=0
+      5-10 s: app1=0   app2=7   failed=0
+     10-15 s: app1=0   app2=12  failed=0
+     15-20 s: app1=0   app2=20  failed=0
+     20-25 s: app1=0   app2=19  failed=0
+     25-30 s: app1=9   app2=11  failed=0
+     30-35 s: app1=10  app2=10  failed=0
+   Who answered: before = app1 app2 | app1 down = app2 | after = app1 app2 
+   PASS: no request failed (116 requests)
+   PASS: before the failure both servers answered
+   PASS: while app1 was down only app2 answered
+   PASS: after the restart both servers answer again
+   PASS: order placed while app1 was down (201, order #6)
+
+SUMMARY: PASS - 0 failed of 116 requests (slowest 1236 ms); order during failure HTTP 201
+
+################ Test C: ./tests/test_c_distribution.sh ################
+Run on 2026-12-05 01:43:10 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test C: request distribution ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Read HAProxy's counters before
+   HAProxy stot: app1=39 app2=91
+
+Step 3: Send 100 requests: GET /api/products through nginx :8090
+   X-Served-By: app1=50 app2=50 no-answer/other=0
+
+Step 4: Read HAProxy's counters after
+   HAProxy stot: app1=89 app2=141 -> sent during the test: app1=50 app2=50
+
+Step 5: Results
+   +-----------+---------------+-----------------+
+   | server    | X-Served-By   | HAProxy (stot)  |
+   +-----------+---------------+-----------------+
+   | app1      |            50 |              50 |
+   | app2      |            50 |              50 |
+   +-----------+---------------+-----------------+
+   PASS: all 100 requests answered
+   PASS: roundrobin split 50 / 50 (expected 50 / 50, +-2)
+   PASS: HAProxy's own counters agree with the X-Served-By headers
+
+SUMMARY: PASS - split app1=50 / app2=50 (HAProxy: 50 / 50)
+
+################ Test B: ./tests/test_b_db_failover.sh ################
+Run on 2026-12-05 01:43:15 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test B: primary database failure ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: A customer orders 2 x product 1 BEFORE the failure (goes to db1)
+   POST /api/orders -> HTTP 201, order #7
+   copy on db2: 1 order
+
+Step 3: docker stop sna_db1, then read the catalogue every 0.5 s for 25 s
+   1 of 40 reads failed; first failure at 2.1 s, last failure at 2.1 s after db1 stopped
+   Reads per 5 s (ok / failed):
+      0- 5 s: ok=3   failed=1
+      5-10 s: ok=9   failed=0
+     10-15 s: ok=9   failed=0
+     15-20 s: ok=9   failed=0
+     20-25 s: ok=9   failed=0
+   HAProxy now: db1=DOWN, db2=UP, app1=UP, app2=UP
+
+Step 4: Try to write (add to cart) before promotion: db2 is read-only
+   POST /api/cart -> HTTP 503
+
+Step 5: ./scripts/promote_db2.sh
+   | === Promote db2 to primary ===
+   | 0. Checking that db1 is really down ...
+   |    OK: sna_db1 is exited.
+   | 1. HAProxy: putting db1 in maintenance (MAINT), so it never gets traffic again ...
+   |    Done: db1 is now MAINT on HAProxy.
+   | 2. db2: finishing the changes it already received from db1 ...
+   |    Done: everything downloaded is applied (binlog position mysql-bin.000002:21712).
+   | 3. db2: stopping replication and forgetting db1 ...
+   |    Done: db2 no longer replicates from db1.
+   | 4. db2: switching off read-only, so it accepts orders ...
+   |    Done: db2 read_only = 0.
+   | 
+   | === db2 is now the PRIMARY. HAProxy: db1=MAINT, db2=UP. ===
+   | WARNING: do NOT restart sna_db2. Its start command in docker-compose.yml says
+   |          --read-only=1, so after a restart it would be read-only again
+   |          (then simply run this script again).
+   | WARNING: do NOT use db1 again. It has old data. To go back to db1 as primary,
+   |          rebuild everything: ./scripts/reset_all.sh
+
+Step 6: A customer orders 1 x product 2 AFTER the promotion (goes to db2)
+   POST /api/orders -> HTTP 201, order #8 (try 1)
+
+Step 7: Reads: catalogue and 'my orders' (both orders must be there)
+   GET /api/products -> HTTP 200; my orders: testb-after-1796431395 testb-before-1796431395
+
+Step 8: Results
+   PASS: order before the failure: 201
+   PASS: reads came back by themselves and stayed up: last failed read 2.1 s after db1 stopped (1 of 40 reads failed)
+   PASS: write before promotion refused with 503 (shown as 'try again' banner)
+   PASS: promote_db2.sh finished
+   PASS: order after the promotion: 201 (try 1)
+   PASS: reads OK, both orders (before and after the failure) are visible
+
+NOTE: db2 is now the primary. Back to normal: ./scripts/reset_all.sh
+
+SUMMARY: PASS - read gap 2.1 s (1 of 40 reads failed); write before promotion HTTP 503; order after promotion HTTP 201 (try 1)
+
+################ ./scripts/reset_all.sh ################
+=== 1. Removing all snashop containers, the network and the DB volumes ===
+ Container sna_app1 Stopping 
+ Container sna_app2 Stopping 
+ Container sna_frontend Stopping 
+ Container sna_db2 Stopping 
+ Container sna_frontend Stopped 
+ Container sna_frontend Removing 
+ Container sna_frontend Removed 
+ Container sna_db2 Stopped 
+ Container sna_db2 Removing 
+ Container sna_db2 Removed 
+ Container sna_db1 Stopping 
+ Container sna_db1 Stopped 
+ Container sna_db1 Removing 
+ Container sna_db1 Removed 
+ Container sna_app1 Stopped 
+ Container sna_app1 Removing 
+ Container sna_app1 Removed 
+ Container sna_app2 Stopped 
+ Container sna_app2 Removing 
+ Container sna_app2 Removed 
+ Container sna_haproxy Stopping 
+ Container sna_haproxy Stopped 
+ Container sna_haproxy Removing 
+ Container sna_haproxy Removed 
+ Volume sna_db1_data Removing 
+ Network sna_net Removing 
+ Volume sna_db2_data Removing 
+ Volume sna_db1_data Removed 
+ Volume sna_db2_data Removed 
+ Network sna_net Removed 
+
+=== 2. Databases (setup_db.sh) ===
+==> 1. Starting sna_db1 and sna_db2 ...
+ Network sna_net Creating 
+ Volume sna_db1_data Creating 
+ Volume sna_db2_data Creating 
+ Volume sna_db2_data Created 
+ Volume sna_db1_data Created 
+ Network sna_net Created 
+ Container sna_db1 Creating 
+ Container sna_db1 Created 
+ Container sna_db2 Creating 
+ Container sna_db2 Created 
+ Container sna_db1 Starting 
+ Container sna_db1 Started 
+ Container sna_db1 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Starting 
+ Container sna_db2 Started 
+ Container sna_db1 Waiting 
+ Container sna_db2 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Healthy 
+    sna_db1=healthy  sna_db2=healthy
+==> 2. Creating replication user 'repl' on sna_db1 ...
+==> 3. Configuring GTID replication on sna_db2 (master = db1) ...
+    Replication started (IO=Yes, SQL=Yes).
+==> 4. Applying db/schema.sql on sna_db1 ...
+==> 5. Applying db/seed.sql on sna_db1 ...
+==> 6. Waiting for sna_db2 to catch up ...
+    db1 and db2 both have 8 products, lag 0 s.
+==> Phase 1 setup complete. Now run: ./scripts/check_db.sh
+
+=== 3. Building and starting app1, app2, HAProxy and nginx ===
+ Image snashop-app Building 
+ Image snashop-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 895B done
+#1 DONE 0.0s
+
+#2 [app1 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 566B done
+#2 DONE 0.0s
+
+#3 [app2 internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 1.0s
+
+#4 [app2 internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [app2 internal] load build context
+#5 transferring context: 1.67kB 0.0s done
+#5 DONE 0.1s
+
+#6 [app1 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#6 DONE 0.1s
+
+#7 [app1 3/6] WORKDIR /app
+#7 CACHED
+
+#8 [app1 5/6] RUN pip install --no-cache-dir -r requirements.txt
+#8 CACHED
+
+#9 [app1 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends libmariadb-dev pkg-config gcc     && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [app1 4/6] COPY requirements.txt .
+#10 CACHED
+
+#11 [app1 6/6] COPY . .
+#11 CACHED
+
+#12 [app2] exporting to image
+#12 exporting layers 0.0s done
+#12 exporting manifest sha256:0493beed8f782efe078757b8f6e87674a7bcde102e74eaa03c000d051b5e57e6 0.0s done
+#12 exporting config sha256:bd8e45f3e6c2381cfee89a935579c645b185db15da5c8fb62edd6964b2a506b1 0.1s done
+#12 exporting attestation manifest sha256:928009985c5d459db61f8f5b19fa7c562d4d478d407b2a3dd20a61e4c2c81b6a 0.1s done
+#12 exporting manifest list sha256:fbc9551ad78b43a21d7ddbc3e5b311bbb26e513066ace59714b432ada3afd8c6
+#12 exporting manifest list sha256:fbc9551ad78b43a21d7ddbc3e5b311bbb26e513066ace59714b432ada3afd8c6 0.0s done
+#12 naming to docker.io/library/snashop-app:latest 0.0s done
+#12 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#12 DONE 0.5s
+
+#13 [app1] exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:99be57d035961a18e093f5a3394a791090b4f1dfc657a818c711ec4b389785ff 0.0s done
+#13 exporting config sha256:a5283ffd1a807f19d63472bd402d20922c29a55e768194f91b76e9addfe19643 0.0s done
+#13 exporting attestation manifest sha256:62cee55d7e921c7e6356149d0979c21c1f3690e14486535ab7e2c9d53c859df3 0.1s done
+#13 exporting manifest list sha256:106e60249a361e89d039a2169da5f6f147d7a146705d30ef94664f86cc35e80e 0.0s done
+#13 naming to docker.io/library/snashop-app:latest 0.0s done
+#13 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#13 DONE 0.3s
+
+#14 [app1] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [app2] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image snashop-app Built 
+ Image snashop-app Built 
+ Container sna_db1 Running 
+ Container sna_db2 Running 
+ Container sna_haproxy Creating 
+ Container sna_haproxy Created 
+ Container sna_app1 Creating 
+ Container sna_frontend Creating 
+ Container sna_app2 Creating 
+ Container sna_app1 Created 
+ Container sna_app2 Created 
+ Container sna_frontend Created 
+ Container sna_db1 Waiting 
+ Container sna_haproxy Starting 
+ Container sna_db1 Healthy 
+ Container sna_haproxy Started 
+ Container sna_frontend Starting 
+ Container sna_app2 Starting 
+ Container sna_app1 Starting 
+ Container sna_frontend Started 
+ Container sna_app2 Started 
+ Container sna_app1 Started 
+Shop health through nginx: {"status":"ok","server":"app1"}
+
+=== 4. Running every check ===
+
+--- ./scripts/check_db.sh
+PASS [a] both containers healthy (sna_db1=healthy, sna_db2=healthy)
+PASS [b] replication OK on sna_db2 (IO=Yes, SQL=Yes, Seconds_Behind_Master=0)
+PASS [c] same product count on db1 (8) and db2 (8)
+PASS [d] write as shop_app on db2 rejected: ERROR 1290 (HY000) at line 1: The MariaDB server is running with the --read-only option so it cannot execute this statement
+PASS [e] UPDATE stock = -1 rejected by CHECK: ERROR 4025 (23000) at line 1: CONSTRAINT `chk_products_stock_non_negative` failed for `shop`.`products`
+PASS [f] first order accepted, second with same order_key rejected: ERROR 1062 (23000) at line 1: Duplicate entry '__check_db_dup_key__' for key 'order_key'
+PASS [g] row written on db1 visible on db2 after 277 ms (limit 5000 ms)
+Cleanup: 0 test rows left on db2.
+
+Phase 1 check: all tests PASSED.
+
+--- ./scripts/check_app.sh
+PASS [a] /health is 200 on app1 (X-Served-By=app1) and app2 (X-Served-By=app2)
+PASS [b] registered + logged in on app1, the token works on app2 (GET /api/cart = 200)
+PASS [c] ordered 2 on app2 (201), stock 10 -> 8
+PASS [d] app1 created order 4 (201), app2 returned the same order 4 (200); 1 row in DB, stock 8 -> 7
+PASS [e] order of 12 with stock 7 rejected (409: Insufficient stock for 'checkapp-product': requested 12, available 7), stock still 7
+PASS [f] 2 parallel buyers of the last unit: app1=409, app2=201 (one 201, one 409), stock now 0
+PASS [g] the new order was on db2 after 261 ms (limit 5000 ms)
+
+Phase 2 check: all tests PASSED.
+
+--- ./scripts/check_lb.sh
+PASS [a] stats page: app1=UP app2=UP db1=UP db2=UP; DB checks are real logins (db1=L7OK, db2=L7OK)
+PASS [b] 10 requests, all 200, roundrobin: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [c] POST /api/register via HAProxy = 201, user is on db1; apps use DB_HOST=haproxy; DB connections db1 52 -> 54, db2 0 -> 0 (backup unused)
+PASS [d] app1 stopped -> stats shows app1 DOWN after 4 s; 10 requests all 200, all served by app2
+PASS [e] app1 started -> stats shows app1 UP after 5 s; roundrobin again: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [f] Aborted_connects unchanged during 13 s of checks every 2 s (db1: 0 -> 0, db2: 0 -> 0)
+
+Phase 3 check: all tests PASSED.
+
+--- ./scripts/check_frontend.sh
+PASS [a] all pages and files answer 200 on :8090, home page <title>Catalogue · SNA Shop</title>
+PASS [b] 10 x GET /api/products via nginx: 200 + JSON list of 8 products; X-Served-By: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [c] GET /health via nginx = 200 {"status":"ok","server":"app2"}
+PASS [d] HAProxy restarted with a new IP (172.18.0.4 -> 172.18.0.8); shop via nginx answers 200 again after 12 s
+
+Phase 4 check: all tests PASSED.
+
+--- ./scripts/check_consistency.sh
+Checking the primary: sna_db1
+PASS [a] app (app2) and sna_db1 agree: 0 orders, 0 order lines, stock (id=stock) 1=35 2=20 3=40 4=12 5=18 6=25 7=45 8=50 
+PASS [b] for all 8 seed products: seed stock - units sold = stock now (0 units sold in total)
+PASS [c] no product has negative stock (lowest stock: 12)
+PASS [d] no duplicate order_key (0 orders, 0 different keys)
+PASS [e] every order total = SUM(quantity x unit_price) of its lines
+PASS [f] no order without items
+
+Consistency check: all tests PASSED.
+
+=== Reset done: everything rebuilt from zero and all checks PASSED. ===
+
+################ Test D: ./tests/test_d_consistency.sh ################
+Run on 2026-12-05 01:45:21 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test D: consistency and durability after failover ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Create 4 customers
+   testd-u1..u4-1796431521 registered and logged in
+
+Step 3: Place the orders (through nginx, so app1 and app2 take turns)
+   u1: 2 x product 1 -> HTTP 201, order #6 (expected 201)
+   u2: 1 x product 2 + 2 x product 3 -> HTTP 201, order #7 (expected 201)
+   u3: 1 x product 5 -> HTTP 201, order #8 (expected 201)
+   u4: 3 x product 6 -> HTTP 201, order #9 (expected 201)
+   u1: 1 x product 7 -> HTTP 201, order #10 (expected 201)
+   u1: the SAME order_key again (retry) -> HTTP 200, order #10 (expected 200)
+   -> the retry returned the same order #10, no second order
+   u2: 11 x product 4 (leaves exactly 1 unit) -> HTTP 201, order #11 (expected 201)
+   race for the last unit of product 4: u3 -> HTTP 201, u4 -> HTTP 409
+   -> exactly one got it (201), the other was refused (409)
+   u1: 2 x product 8 -> HTTP 201, order #13 (expected 201)
+   u3: 1 x product 2 -> HTTP 201, order #14 (expected 201)
+   u4: 1 x product 3 -> HTTP 201, order #15 (expected 201)
+   orders of this test on db1: 10 (expected 10), stock of product 4: 0
+
+Step 4: Snapshot on db1 (the primary): all orders, order lines and stock
+   db1: 10 orders, 11 order lines, 8 products
+
+Step 5: docker stop sna_db1, then ./scripts/promote_db2.sh
+   | === Promote db2 to primary ===
+   | 0. Checking that db1 is really down ...
+   |    OK: sna_db1 is exited.
+   | 1. HAProxy: putting db1 in maintenance (MAINT), so it never gets traffic again ...
+   |    Done: db1 is now MAINT on HAProxy.
+   | 2. db2: finishing the changes it already received from db1 ...
+   |    Done: everything downloaded is applied (binlog position mysql-bin.000002:35761).
+   | 3. db2: stopping replication and forgetting db1 ...
+   |    Done: db2 no longer replicates from db1.
+   | 4. db2: switching off read-only, so it accepts orders ...
+   |    Done: db2 read_only = 0.
+   | 
+   | === db2 is now the PRIMARY. HAProxy: db1=MAINT, db2=UP. ===
+   | WARNING: do NOT restart sna_db2. Its start command in docker-compose.yml says
+   |          --read-only=1, so after a restart it would be read-only again
+   |          (then simply run this script again).
+   | WARNING: do NOT use db1 again. It has old data. To go back to db1 as primary,
+   |          rebuild everything: ./scripts/reset_all.sh
+   promotion done
+
+Step 6: Compare db2 (the new primary) with the db1 snapshot
+   orders: identical (10 rows)
+   items: identical (11 rows)
+   stock: identical (8 rows)
+   PASS: db2 has exactly the same orders, order lines and stock as db1 had: nothing lost
+   Note: nothing was lost here because db1 was stopped cleanly and db2 is only ~0.3 s
+   behind. If db1 CRASHED within those ~0.3 s after an order, that order could be
+   missing on db2: asynchronous replication, our known limit.
+
+Step 7: ./scripts/check_consistency.sh (on db2)
+   | Checking the primary: sna_db2
+   | PASS [a] app (app1) and sna_db2 agree: 10 orders, 11 order lines, stock (id=stock) 1=33 2=18 3=37 4=0 5=17 6=22 7=44 8=48 
+   | PASS [b] for all 8 seed products: seed stock - units sold = stock now (26 units sold in total)
+   | PASS [c] no product has negative stock (lowest stock: 0)
+   | PASS [d] no duplicate order_key (10 orders, 10 different keys)
+   | PASS [e] every order total = SUM(quantity x unit_price) of its lines
+   | PASS [f] no order without items
+   | 
+   | Consistency check: all tests PASSED.
+   PASS: consistency check on db2 after the failover
+
+Step 8: 2 more orders on db2 (clicking again with the same key if the shop says 'try again')
+   u1: 1 x product 1 (try 1) -> HTTP 201, order #16 (expected 201)
+   u2: 2 x product 5 (try 1) -> HTTP 201, order #17 (expected 201)
+   orders of this test on db2: 12 (expected 12)
+
+Step 9: ./scripts/check_consistency.sh again (on db2, with the new orders)
+   | Checking the primary: sna_db2
+   | PASS [a] app (app2) and sna_db2 agree: 12 orders, 13 order lines, stock (id=stock) 1=32 2=18 3=37 4=0 5=15 6=22 7=44 8=48 
+   | PASS [b] for all 8 seed products: seed stock - units sold = stock now (29 units sold in total)
+   | PASS [c] no product has negative stock (lowest stock: 0)
+   | PASS [d] no duplicate order_key (12 orders, 12 different keys)
+   | PASS [e] every order total = SUM(quantity x unit_price) of its lines
+   | PASS [f] no order without items
+   | 
+   | Consistency check: all tests PASSED.
+   PASS: consistency check on db2 after 2 more orders
+
+NOTE: db2 is now the primary. Back to normal: ./scripts/reset_all.sh
+
+SUMMARY: PASS - 10 orders + 11 lines compared db1 -> db2: identical=yes; consistency PASS / PASS; 12 test orders on db2 at the end
+
+################ ./scripts/reset_all.sh ################
+=== 1. Removing all snashop containers, the network and the DB volumes ===
+ Container sna_app1 Stopping 
+ Container sna_app2 Stopping 
+ Container sna_frontend Stopping 
+ Container sna_db2 Stopping 
+ Container sna_frontend Stopped 
+ Container sna_frontend Removing 
+ Container sna_frontend Removed 
+ Container sna_db2 Stopped 
+ Container sna_db2 Removing 
+ Container sna_db2 Removed 
+ Container sna_db1 Stopping 
+ Container sna_db1 Stopped 
+ Container sna_db1 Removing 
+ Container sna_db1 Removed 
+ Container sna_app2 Stopped 
+ Container sna_app2 Removing 
+ Container sna_app2 Removed 
+ Container sna_app1 Stopped 
+ Container sna_app1 Removing 
+ Container sna_app1 Removed 
+ Container sna_haproxy Stopping 
+ Container sna_haproxy Stopped 
+ Container sna_haproxy Removing 
+ Container sna_haproxy Removed 
+ Volume sna_db2_data Removing 
+ Volume sna_db1_data Removing 
+ Network sna_net Removing 
+ Volume sna_db2_data Removed 
+ Volume sna_db1_data Removed 
+ Network sna_net Removed 
+
+=== 2. Databases (setup_db.sh) ===
+==> 1. Starting sna_db1 and sna_db2 ...
+ Network sna_net Creating 
+ Volume sna_db2_data Creating 
+ Volume sna_db1_data Creating 
+ Volume sna_db2_data Created 
+ Volume sna_db1_data Created 
+ Network sna_net Created 
+ Container sna_db1 Creating 
+ Container sna_db1 Created 
+ Container sna_db2 Creating 
+ Container sna_db2 Created 
+ Container sna_db1 Starting 
+ Container sna_db1 Started 
+ Container sna_db1 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Starting 
+ Container sna_db2 Started 
+ Container sna_db1 Waiting 
+ Container sna_db2 Waiting 
+ Container sna_db1 Healthy 
+ Container sna_db2 Healthy 
+    sna_db1=healthy  sna_db2=healthy
+==> 2. Creating replication user 'repl' on sna_db1 ...
+==> 3. Configuring GTID replication on sna_db2 (master = db1) ...
+    Replication started (IO=Yes, SQL=Yes).
+==> 4. Applying db/schema.sql on sna_db1 ...
+==> 5. Applying db/seed.sql on sna_db1 ...
+==> 6. Waiting for sna_db2 to catch up ...
+    db1 and db2 both have 8 products, lag 0 s.
+==> Phase 1 setup complete. Now run: ./scripts/check_db.sh
+
+=== 3. Building and starting app1, app2, HAProxy and nginx ===
+ Image snashop-app Building 
+ Image snashop-app Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 895B done
+#1 DONE 0.0s
+
+#2 [app2 internal] load build definition from Dockerfile
+#2 transferring dockerfile: 566B 0.0s done
+#2 DONE 0.0s
+
+#3 [app1 internal] load metadata for docker.io/library/python:3.12-slim
+#3 DONE 0.5s
+
+#4 [app1 internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [app2 internal] load build context
+#5 transferring context: 1.67kB 0.0s done
+#5 DONE 0.0s
+
+#6 [app1 1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.1s done
+#6 DONE 0.1s
+
+#7 [app1 5/6] RUN pip install --no-cache-dir -r requirements.txt
+#7 CACHED
+
+#8 [app1 2/6] RUN apt-get update     && apt-get install -y --no-install-recommends libmariadb-dev pkg-config gcc     && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [app1 3/6] WORKDIR /app
+#9 CACHED
+
+#10 [app1 4/6] COPY requirements.txt .
+#10 CACHED
+
+#11 [app1 6/6] COPY . .
+#11 CACHED
+
+#12 [app1] exporting to image
+#12 exporting layers 0.0s done
+#12 exporting manifest sha256:99be57d035961a18e093f5a3394a791090b4f1dfc657a818c711ec4b389785ff 0.0s done
+#12 exporting config sha256:a5283ffd1a807f19d63472bd402d20922c29a55e768194f91b76e9addfe19643 0.0s done
+#12 exporting attestation manifest sha256:fb785ceb450fa7faf2c1d04a147ae9860b10c8eff5710b49fc0607d9848807db
+#12 exporting attestation manifest sha256:fb785ceb450fa7faf2c1d04a147ae9860b10c8eff5710b49fc0607d9848807db 0.1s done
+#12 exporting manifest list sha256:6725739778ec059ddf88e1889b68e66c9b41eff6c314bf542c0b6e6aa5689977 0.0s done
+#12 naming to docker.io/library/snashop-app:latest
+#12 naming to docker.io/library/snashop-app:latest 0.0s done
+#12 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#12 DONE 0.4s
+
+#13 [app2] exporting to image
+#13 exporting layers 0.0s done
+#13 exporting manifest sha256:0493beed8f782efe078757b8f6e87674a7bcde102e74eaa03c000d051b5e57e6 0.0s done
+#13 exporting config sha256:bd8e45f3e6c2381cfee89a935579c645b185db15da5c8fb62edd6964b2a506b1 done
+#13 exporting attestation manifest sha256:9f0dfd83193f216f57b59eb49f5a0eaa015f2f903596542a678f777dec749c3c 0.1s done
+#13 exporting manifest list sha256:02f6148b534082d38353b9da2310f17482f21d9d4def7b0dc9d3134561b2ca99 0.0s done
+#13 naming to docker.io/library/snashop-app:latest 0.0s done
+#13 unpacking to docker.io/library/snashop-app:latest 0.0s done
+#13 DONE 0.2s
+
+#14 [app2] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [app1] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image snashop-app Built 
+ Image snashop-app Built 
+ Container sna_db1 Running 
+ Container sna_db2 Running 
+ Container sna_haproxy Creating 
+ Container sna_haproxy Created 
+ Container sna_frontend Creating 
+ Container sna_app2 Creating 
+ Container sna_app1 Creating 
+ Container sna_app1 Created 
+ Container sna_app2 Created 
+ Container sna_frontend Created 
+ Container sna_db1 Waiting 
+ Container sna_haproxy Starting 
+ Container sna_db1 Healthy 
+ Container sna_haproxy Started 
+ Container sna_frontend Starting 
+ Container sna_app2 Starting 
+ Container sna_app1 Starting 
+ Container sna_frontend Started 
+ Container sna_app2 Started 
+ Container sna_app1 Started 
+Shop health through nginx: {"status":"ok","server":"app1"}
+
+=== 4. Running every check ===
+
+--- ./scripts/check_db.sh
+PASS [a] both containers healthy (sna_db1=healthy, sna_db2=healthy)
+PASS [b] replication OK on sna_db2 (IO=Yes, SQL=Yes, Seconds_Behind_Master=0)
+PASS [c] same product count on db1 (8) and db2 (8)
+PASS [d] write as shop_app on db2 rejected: ERROR 1290 (HY000) at line 1: The MariaDB server is running with the --read-only option so it cannot execute this statement
+PASS [e] UPDATE stock = -1 rejected by CHECK: ERROR 4025 (23000) at line 1: CONSTRAINT `chk_products_stock_non_negative` failed for `shop`.`products`
+PASS [f] first order accepted, second with same order_key rejected: ERROR 1062 (23000) at line 1: Duplicate entry '__check_db_dup_key__' for key 'order_key'
+PASS [g] row written on db1 visible on db2 after 286 ms (limit 5000 ms)
+Cleanup: 0 test rows left on db2.
+
+Phase 1 check: all tests PASSED.
+
+--- ./scripts/check_app.sh
+PASS [a] /health is 200 on app1 (X-Served-By=app1) and app2 (X-Served-By=app2)
+PASS [b] registered + logged in on app1, the token works on app2 (GET /api/cart = 200)
+PASS [c] ordered 2 on app2 (201), stock 10 -> 8
+PASS [d] app1 created order 4 (201), app2 returned the same order 4 (200); 1 row in DB, stock 8 -> 7
+PASS [e] order of 12 with stock 7 rejected (409: Insufficient stock for 'checkapp-product': requested 12, available 7), stock still 7
+PASS [f] 2 parallel buyers of the last unit: app1=201, app2=409 (one 201, one 409), stock now 0
+PASS [g] the new order was on db2 after 255 ms (limit 5000 ms)
+
+Phase 2 check: all tests PASSED.
+
+--- ./scripts/check_lb.sh
+PASS [a] stats page: app1=UP app2=UP db1=UP db2=UP; DB checks are real logins (db1=L7OK, db2=L7OK)
+PASS [b] 10 requests, all 200, roundrobin: app1 app2 app1 app2 app1 app2 app1 app2 app1 app2
+PASS [c] POST /api/register via HAProxy = 201, user is on db1; apps use DB_HOST=haproxy; DB connections db1 52 -> 53, db2 0 -> 0 (backup unused)
+PASS [d] app1 stopped -> stats shows app1 DOWN after 8 s; 10 requests all 200, all served by app2
+PASS [e] app1 started -> stats shows app1 UP after 5 s; roundrobin again: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [f] Aborted_connects unchanged during 17 s of checks every 2 s (db1: 0 -> 0, db2: 0 -> 0)
+
+Phase 3 check: all tests PASSED.
+
+--- ./scripts/check_frontend.sh
+PASS [a] all pages and files answer 200 on :8090, home page <title>Catalogue · SNA Shop</title>
+PASS [b] 10 x GET /api/products via nginx: 200 + JSON list of 8 products; X-Served-By: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [c] GET /health via nginx = 200 {"status":"ok","server":"app2"}
+PASS [d] HAProxy restarted with a new IP (172.18.0.4 -> 172.18.0.8); shop via nginx answers 200 again after 12 s
+
+Phase 4 check: all tests PASSED.
+
+--- ./scripts/check_consistency.sh
+Checking the primary: sna_db1
+PASS [a] app (app2) and sna_db1 agree: 0 orders, 0 order lines, stock (id=stock) 1=35 2=20 3=40 4=12 5=18 6=25 7=45 8=50 
+PASS [b] for all 8 seed products: seed stock - units sold = stock now (0 units sold in total)
+PASS [c] no product has negative stock (lowest stock: 12)
+PASS [d] no duplicate order_key (0 orders, 0 different keys)
+PASS [e] every order total = SUM(quantity x unit_price) of its lines
+PASS [f] no order without items
+
+Consistency check: all tests PASSED.
+
+=== Reset done: everything rebuilt from zero and all checks PASSED. ===
+
+################ Summary (6 min) ################
+Test  Result Measured
+A     PASS   0 failed of 116 requests (slowest 1236 ms); order during failure HTTP 201
+B     PASS   read gap 2.1 s (1 of 40 reads failed); write before promotion HTTP 503; order after promotion HTTP 201 (try 1)
+C     PASS   split app1=50 / app2=50 (HAProxy: 50 / 50)
+D     PASS   10 orders + 11 lines compared db1 -> db2: identical=yes; consistency PASS / PASS; 12 test orders on db2 at the end
+
+All 4 tests PASSED.

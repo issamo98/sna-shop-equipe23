@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cart · SNA Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a class="brand" href="index.html">SNA Shop</a>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="cart.html" class="active">Cart</a>
+            <a href="orders.html">My orders</a>
+            <a href="admin.html">Admin</a>
+        </nav>
+        <span id="user-area"></span>
+    </header>
+
+    <!-- Messages: green = done, yellow = try again (failover), red = error -->
+    <div id="banner" class="banner" hidden></div>
+
+    <main>
+        <h1>My cart</h1>
+        <p id="cart-empty" class="muted" hidden>Your cart is empty. <a href="index.html">Go to the catalogue</a>.</p>
+        <table id="cart-table" hidden>
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th class="number">Price</th>
+                    <th>Quantity</th>
+                    <th class="number">Line total</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="cart-items"></tbody>
+        </table>
+        <div class="total-row">
+            <span>Total: <strong id="cart-total">0.00</strong></span>
+            <button id="place-order" disabled>Place order</button>
+        </div>
+    </main>
+
+    <!-- Filled by common.js from the X-Served-By header of the last answer -->
+    <footer>Served by <strong id="served-by">-</strong></footer>
+
+    <script src="common.js"></script>
+    <script src="cart.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+### 1. Normal state. Register phase5-buyer and order 3 x product 2 (on db1)
+order before failure: order #11 HTTP 201
+orders on db1: 1, on db2: 1
+
+### 2. docker stop sna_db1  (measure how long reads through the shop fail)
+reads: 8 failed answer(s); reads work again 10312 ms after db1 stopped. HAProxy: db1=DOWN db2=UP
+write (POST /api/cart) now: {"detail":"database is read-only or unavailable during failover, try again in a moment"} HTTP 503
+
+### 3. ./scripts/promote_db2.sh
+=== Promote db2 to primary ===
+0. Checking that db1 is really down ...
+   OK: sna_db1 is exited.
+1. HAProxy: putting db1 in maintenance (MAINT), so it never gets traffic again ...
+   Done: db1 is now MAINT on HAProxy.
+2. db2: finishing the changes it already received from db1 ...
+   Done: everything downloaded is applied (binlog position mysql-bin.000002:35123).
+3. db2: stopping replication and forgetting db1 ...
+   Done: db2 no longer replicates from db1.
+4. db2: switching off read-only, so it accepts orders ...
+   Done: db2 read_only = 0.
+
+=== db2 is now the PRIMARY. HAProxy: db1=MAINT, db2=UP. ===
+WARNING: do NOT restart sna_db2. Its start command in docker-compose.yml says
+         --read-only=1, so after a restart it would be read-only again
+         (then simply run this script again).
+WARNING: do NOT use db1 again. It has old data. To go back to db1 as primary,
+         rebuild everything: ./scripts/reset_all.sh
+(exit 0)
+
+### 4. Order after promotion (written to db2)
+order after promotion: order #12 HTTP 201
+
+### 5. ./scripts/promote_db2.sh again (must change nothing)
+=== Promote db2 to primary ===
+db2 is already the primary (writable, no replication). Nothing to change.
+Made sure db1 stays in MAINT. HAProxy: db1=MAINT, db2=UP.
+(exit 0)
+
+### 6. docker start sna_db1  (the old primary comes back: it must get NO traffic)
+sna_db1 is healthy; HAProxy: db1=MAINT db2=UP
+order with db1 running again: order #13 HTTP 201
+phase5 orders on db2 (new primary): phase5-after-1796429472,phase5-before-1796429472,phase5-db1-back-1796429472
+phase5 orders on db1 (old, stale):  phase5-before-1796429472
+HAProxy connections to db1: 407 -> 407 (unchanged = no traffic)
+
+### 7. ./scripts/check_consistency.sh
+Checking the primary: sna_db2
+PASS [a] app (app2) and sna_db2 agree: 3 orders, 3 order lines, stock (id=stock) 1=35 2=17 3=38 4=11 5=18 6=25 7=45 8=50 
+PASS [b] for all 8 seed products: seed stock - units sold = stock now (6 units sold in total)
+PASS [c] no product has negative stock (lowest stock: 11)
+PASS [d] no duplicate order_key (3 orders, 3 different keys)
+PASS [e] every order total = SUM(quantity x unit_price) of its lines
+PASS [f] no order without items
+
+Consistency check: all tests PASSED.
+(exit 0)
+
+### 8. HAProxy restarted after the promotion (it forgets MAINT): run promote_db2.sh again
+$ docker stop sna_db1; docker restart sna_haproxy   (db1 stopped first, so its old data can take no traffic during this test)
+HAProxy after restart: db1=MAINT (resolution) db2=UP
+=== Promote db2 to primary ===
+db2 is already the primary (writable, no replication). Nothing to change.
+Made sure db1 stays in MAINT. HAProxy: db1=MAINT (resolution), db2=UP.
+db1 started again: container healthy, HAProxy db1=MAINT db2=UP   <- admin MAINT kept it out

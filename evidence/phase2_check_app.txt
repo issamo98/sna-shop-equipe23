@@ -1,0 +1,9 @@
+PASS [a] /health is 200 on app1 (X-Served-By=app1) and app2 (X-Served-By=app2)
+PASS [b] registered + logged in on app1, the token works on app2 (GET /api/cart = 200)
+PASS [c] ordered 2 on app2 (201), stock 10 -> 8
+PASS [d] app1 created order 42 (201), app2 returned the same order 42 (200); 1 row in DB, stock 8 -> 7
+PASS [e] order of 12 with stock 7 rejected (409: Insufficient stock for 'checkapp-product': requested 12, available 7), stock still 7
+PASS [f] 2 parallel buyers of the last unit: app1=201, app2=409 (one 201, one 409), stock now 0
+PASS [g] the new order was on db2 after 262 ms (limit 5000 ms)
+
+Phase 2 check: all tests PASSED.

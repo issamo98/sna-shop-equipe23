@@ -1,0 +1,60 @@
+Run on 2026-12-05 01:43:15 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test B: primary database failure ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: A customer orders 2 x product 1 BEFORE the failure (goes to db1)
+   POST /api/orders -> HTTP 201, order #7
+   copy on db2: 1 order
+
+Step 3: docker stop sna_db1, then read the catalogue every 0.5 s for 25 s
+   1 of 40 reads failed; first failure at 2.1 s, last failure at 2.1 s after db1 stopped
+   Reads per 5 s (ok / failed):
+      0- 5 s: ok=3   failed=1
+      5-10 s: ok=9   failed=0
+     10-15 s: ok=9   failed=0
+     15-20 s: ok=9   failed=0
+     20-25 s: ok=9   failed=0
+   HAProxy now: db1=DOWN, db2=UP, app1=UP, app2=UP
+
+Step 4: Try to write (add to cart) before promotion: db2 is read-only
+   POST /api/cart -> HTTP 503
+
+Step 5: ./scripts/promote_db2.sh
+   | === Promote db2 to primary ===
+   | 0. Checking that db1 is really down ...
+   |    OK: sna_db1 is exited.
+   | 1. HAProxy: putting db1 in maintenance (MAINT), so it never gets traffic again ...
+   |    Done: db1 is now MAINT on HAProxy.
+   | 2. db2: finishing the changes it already received from db1 ...
+   |    Done: everything downloaded is applied (binlog position mysql-bin.000002:21712).
+   | 3. db2: stopping replication and forgetting db1 ...
+   |    Done: db2 no longer replicates from db1.
+   | 4. db2: switching off read-only, so it accepts orders ...
+   |    Done: db2 read_only = 0.
+   | 
+   | === db2 is now the PRIMARY. HAProxy: db1=MAINT, db2=UP. ===
+   | WARNING: do NOT restart sna_db2. Its start command in docker-compose.yml says
+   |          --read-only=1, so after a restart it would be read-only again
+   |          (then simply run this script again).
+   | WARNING: do NOT use db1 again. It has old data. To go back to db1 as primary,
+   |          rebuild everything: ./scripts/reset_all.sh
+
+Step 6: A customer orders 1 x product 2 AFTER the promotion (goes to db2)
+   POST /api/orders -> HTTP 201, order #8 (try 1)
+
+Step 7: Reads: catalogue and 'my orders' (both orders must be there)
+   GET /api/products -> HTTP 200; my orders: testb-after-1796431395 testb-before-1796431395
+
+Step 8: Results
+   PASS: order before the failure: 201
+   PASS: reads came back by themselves and stayed up: last failed read 2.1 s after db1 stopped (1 of 40 reads failed)
+   PASS: write before promotion refused with 503 (shown as 'try again' banner)
+   PASS: promote_db2.sh finished
+   PASS: order after the promotion: 201 (try 1)
+   PASS: reads OK, both orders (before and after the failure) are visible
+
+NOTE: db2 is now the primary. Back to normal: ./scripts/reset_all.sh
+
+SUMMARY: PASS - read gap 2.1 s (1 of 40 reads failed); write before promotion HTTP 503; order after promotion HTTP 201 (try 1)

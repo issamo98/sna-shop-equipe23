@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My orders · SNA Shop</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <a class="brand" href="index.html">SNA Shop</a>
+        <nav>
+            <a href="index.html">Catalogue</a>
+            <a href="cart.html">Cart</a>
+            <a href="orders.html" class="active">My orders</a>
+            <a href="admin.html">Admin</a>
+        </nav>
+        <span id="user-area"></span>
+    </header>
+
+    <!-- Messages: green = done, yellow = try again (failover), red = error -->
+    <div id="banner" class="banner" hidden></div>
+
+    <main>
+        <h1>My orders</h1>
+        <p id="no-orders" class="muted" hidden>No orders yet.</p>
+        <table id="orders-table" hidden>
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th class="number">Total</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="orders"></tbody>
+        </table>
+    </main>
+
+    <!-- Filled by common.js from the X-Served-By header of the last answer -->
+    <footer>Served by <strong id="served-by">-</strong></footer>
+
+    <script src="common.js"></script>
+    <script src="orders.js"></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+Run on 2026-12-05 01:43:10 on Red Hat Enterprise Linux release 10.3 (Coughlan)
+=== Test C: request distribution ===
+
+Step 1: Check the platform is in the normal state
+Normal state OK: db2 read_only=1, replication IO=Yes SQL=Yes, app1=UP app2=UP, db1=UP db2=UP
+
+Step 2: Read HAProxy's counters before
+   HAProxy stot: app1=39 app2=91
+
+Step 3: Send 100 requests: GET /api/products through nginx :8090
+   X-Served-By: app1=50 app2=50 no-answer/other=0
+
+Step 4: Read HAProxy's counters after
+   HAProxy stot: app1=89 app2=141 -> sent during the test: app1=50 app2=50
+
+Step 5: Results
+   +-----------+---------------+-----------------+
+   | server    | X-Served-By   | HAProxy (stot)  |
+   +-----------+---------------+-----------------+
+   | app1      |            50 |              50 |
+   | app2      |            50 |              50 |
+   +-----------+---------------+-----------------+
+   PASS: all 100 requests answered
+   PASS: roundrobin split 50 / 50 (expected 50 / 50, +-2)
+   PASS: HAProxy's own counters agree with the X-Served-By headers
+
+SUMMARY: PASS - split app1=50 / app2=50 (HAProxy: 50 / 50)

@@ -1,0 +1,49 @@
+%% Network topology of the SNA shop (Team 23).
+%% Rendered to report/topology.png with mermaid-cli.
+%% Solid arrows = requests. Dotted arrows = backup path / replication.
+flowchart TB
+    subgraph WIN["Windows host"]
+        BROWSER["Web browser"]
+        SSHC["SSH client"]
+    end
+
+    NAT["VirtualBox NAT with port forwarding<br/>2222->22, 8090, 8404, 8001, 8002<br/>(database ports are NOT forwarded)"]
+
+    subgraph VM["RHEL 10.3 VM - SELinux Enforcing, firewalld running, Docker Engine + Compose (project snashop)"]
+        SSHD["sshd :22"]
+        LOOP["Note: published on the VM loopback 127.0.0.1 only<br/>8080 = HAProxy web listener<br/>3307 = sna_db1, 3308 = sna_db2<br/>(used by the check scripts, never forwarded)"]
+
+        subgraph NET["Docker bridge network sna_net 172.18.0.0/16"]
+            FE["sna_frontend<br/>nginx 1.30<br/>:80 published as 8090"]
+
+            subgraph HAP["sna_haproxy - HAProxy 3.2"]
+                HWEB["web listener :8080<br/>roundrobin, httpchk GET /health"]
+                HDB["mysql listener :3306<br/>mode tcp, mysql-check<br/>not published"]
+                HSTATS["stats page :8404<br/>published as 8404"]
+            end
+
+            APP1["sna_app1<br/>Django + gunicorn :8000<br/>published as 8001"]
+            APP2["sna_app2<br/>Django + gunicorn :8000<br/>published as 8002"]
+
+            DB1["sna_db1<br/>MariaDB 10.11 PRIMARY :3306<br/>read-write, server-id 1"]
+            DB2["sna_db2<br/>MariaDB 10.11 REPLICA :3306<br/>read_only=1, server-id 2"]
+        end
+    end
+
+    BROWSER --> NAT
+    SSHC --> NAT
+    NAT -- "2222 -> 22" --> SSHD
+    NAT -- "8090" --> FE
+    NAT -- "8404" --> HSTATS
+    NAT -- "8001 direct test" --> APP1
+    NAT -- "8002 direct test" --> APP2
+
+    FE -- "/api/ and /health<br/>to haproxy:8080" --> HWEB
+    HWEB -- "roundrobin" --> APP1
+    HWEB -- "roundrobin" --> APP2
+    APP1 -- "DB_HOST=haproxy:3306<br/>user shop_app" --> HDB
+    APP2 -- "DB_HOST=haproxy:3306<br/>user shop_app" --> HDB
+    HDB -- "primary" --> DB1
+    HDB -. "backup, only if db1 is DOWN" .-> DB2
+    DB1 -. "async GTID replication<br/>user repl" .-> DB2
+

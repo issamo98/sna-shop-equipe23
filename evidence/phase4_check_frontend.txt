@@ -1,0 +1,6 @@
+PASS [a] all pages and files answer 200 on :8090, home page <title>Catalogue · SNA Shop</title>
+PASS [b] 10 x GET /api/products via nginx: 200 + JSON list of 8 products; X-Served-By: app2 app1 app2 app1 app2 app1 app2 app1 app2 app1
+PASS [c] GET /health via nginx = 200 {"status":"ok","server":"app2"}
+PASS [d] HAProxy restarted with a new IP (172.18.0.11 -> 172.18.0.12); shop via nginx answers 200 again after 6 s
+
+Phase 4 check: all tests PASSED.

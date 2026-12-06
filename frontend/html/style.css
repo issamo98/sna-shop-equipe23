@@ -1,0 +1,124 @@
+/* One stylesheet for every page. Plain CSS, no framework. */
+
+:root {
+    --accent: #1f5fbf;        /* buttons, links */
+    --text: #1d2330;
+    --muted: #667085;
+    --border: #d9dee7;
+    --page: #f5f7fa;
+    --ok-bg: #e6f4ea;    --ok-text: #1e6b34;
+    --warn-bg: #fff4d6;  --warn-text: #7a5200;
+    --error-bg: #fde8e8; --error-text: #9b1c1c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: var(--page);
+    display: flex;              /* footer stays at the bottom */
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* ---- Header with navigation ---- */
+header {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 12px 24px;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 700; font-size: 1.15rem; color: var(--text); text-decoration: none; }
+nav { display: flex; gap: 16px; flex: 1; }
+nav a { color: var(--muted); text-decoration: none; padding: 4px 0; }
+nav a.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+#user-area { color: var(--muted); font-size: 0.95rem; }
+
+a { color: var(--accent); }
+
+/* ---- Main content ---- */
+main {
+    flex: 1;
+    width: 100%;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 24px;
+}
+h1 { font-size: 1.5rem; margin: 0 0 16px; }
+h2 { font-size: 1.15rem; margin: 28px 0 12px; }
+.muted { color: var(--muted); }
+
+/* ---- Message banner (success / failover warning / error) ---- */
+.banner {
+    max-width: 960px;
+    margin: 16px auto 0;
+    padding: 12px 16px;
+    border-radius: 6px;
+    width: calc(100% - 48px);
+}
+.banner.ok    { background: var(--ok-bg);    color: var(--ok-text); }
+.banner.warn  { background: var(--warn-bg);  color: var(--warn-text); }
+.banner.error { background: var(--error-bg); color: var(--error-text); }
+
+/* ---- Tables ---- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+tr:last-child td { border-bottom: none; }
+
+/* ---- Forms and buttons ---- */
+input {
+    font: inherit;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+}
+input[type="number"] { width: 70px; }
+button {
+    font: inherit;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 4px;
+    background: var(--accent);
+    color: #fff;
+    cursor: pointer;
+}
+button.secondary { background: #fff; color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+
+.forms { display: flex; gap: 24px; flex-wrap: wrap; }
+.card {
+    flex: 1;
+    min-width: 260px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px;
+}
+.card h2 { margin-top: 0; }
+.card label { display: block; margin-bottom: 12px; }
+.card input { display: block; width: 100%; margin-top: 4px; }
+
+.total-row { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: 16px; }
+
+/* ---- Footer: which app server answered ---- */
+footer {
+    padding: 12px 24px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    border-top: 1px solid var(--border);
+    background: #fff;
+}
+footer strong { color: var(--text); }
